@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.svg" alt="Bluesky Ollama Bot" width="160">
+</p>
+
 # Bluesky Ollama Bot
 
 Posts AI-generated content to Bluesky using Ollama. Combines the Bluesky API from [bluesky-markov](https://github.com/ewanc26/bluesky-markov) with Ollama LLM from [llm-analyser](https://github.com/ewanc26/llm-analyser).
