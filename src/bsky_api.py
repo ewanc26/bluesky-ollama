@@ -9,21 +9,15 @@ from atproto import IdResolver, Client
 import os
 import logging
 
-# ── Logging Setup ──────────────────────────────────────────────────────────────
-
-# Ensure the log directory exists
 log_directory = 'log'
 if not os.path.exists(log_directory):
     os.makedirs(log_directory)
 
-# Set up logging to a file in the log directory
 logging.basicConfig(
     filename=os.path.join(log_directory, 'general.log'), 
     level=logging.DEBUG,
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
-
-# ── Authentication ─────────────────────────────────────────────────────────────
 
 def login(handle_env_var, app_pass_env_var):
     """Login to Bluesky account using environment variables."""
@@ -48,8 +42,6 @@ def login(handle_env_var, app_pass_env_var):
         logging.exception("An error occurred during login: %s", e)
         quit(1)
 
-# ── DID Resolution ─────────────────────────────────────────────────────────────
-
 def DID_resolve(handle):
     """Resolve DID (Decentralized Identifier) for a given handle."""
     try:
@@ -70,8 +62,6 @@ def DID_resolve(handle):
         logging.exception("An error occurred while resolving DID: %s", e)
         return None
 
-# ── Post Retrieval ─────────────────────────────────────────────────────────────
-
 def retrieve_posts(client, client_did, limit=100):
     """Retrieve posts from a Bluesky account with pagination."""
     post_list = []
@@ -82,7 +72,6 @@ def retrieve_posts(client, client_did, limit=100):
 
     while has_more:
         try:
-            # Use cursor for pagination
             if cursor:
                 data = client.app.bsky.feed.post.list(client_did, limit=limit, cursor=cursor)
             else:
@@ -90,20 +79,16 @@ def retrieve_posts(client, client_did, limit=100):
 
             logging.debug(f"Fetched data with cursor: {cursor}")
 
-            # Check for the correct attribute containing the posts
             if not hasattr(data, 'records') or not data.records:
                 logging.info("No more posts found or 'records' attribute is missing.")
                 break
 
-            # Fetch posts from the 'records' attribute
             posts = data.records
 
-            # Add the posts to the post_list
             post_list.extend(posts.values())
 
             logging.info(f"Retrieved {len(posts)} posts.")
 
-            # Get the next cursor for pagination
             cursor = data.cursor
             has_more = bool(cursor)
 

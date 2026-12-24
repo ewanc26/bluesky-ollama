@@ -13,7 +13,6 @@ pub fn validate_content(text: &str, char_limit: usize) -> (bool, Option<String>)
     if words.len() > 5 {
         for i in 0..words.len() - 2 {
             let phrase = format!("{} {} {}", words[i], words[i+1], words[i+2]).to_lowercase();
-            // Count occurrences of phrase in lowercase text
             let count = text.to_lowercase().matches(&phrase).count();
             if count > 2 {
                 return (false, Some("Content contains repetitive patterns".to_string()));

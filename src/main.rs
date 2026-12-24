@@ -32,13 +32,11 @@ struct Args {
 async fn main() -> Result<()> {
     let args = Args::parse();
 
-    // Ensure the log directory exists
     let log_directory = "log";
     if !Path::new(log_directory).exists() {
         std::fs::create_dir_all(log_directory)?;
     }
 
-    // Set up tracing
     let file_appender = tracing_appender::rolling::daily(log_directory, "general.log");
     let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
 
@@ -57,7 +55,6 @@ async fn main() -> Result<()> {
     }
     println!("\n🤖 Bluesky Ollama Bot started.\n");
 
-    // Load environment variables
     dotenv().ok();
 
     let source_handle = env::var("SOURCE_HANDLE").context("SOURCE_HANDLE not set")?;
@@ -75,7 +72,6 @@ async fn main() -> Result<()> {
 
     let mut rate_limiter = rate_limiter::RateLimiter::new();
 
-    // Login
     let source_agent = bsky::login("SOURCE_HANDLE", "SRC_APP_PASS").await?;
     let source_did = bsky::resolve_did(&source_agent, &source_handle).await?;
     info!("Resolved source DID: {}", source_did.as_str());
@@ -96,7 +92,6 @@ async fn main() -> Result<()> {
         let refresh_interval = time::calculate_refresh_interval();
         let next_refresh = time::calculate_next_refresh(current_time, refresh_interval);
 
-        // Fetch and process
         match bsky::retrieve_posts(&source_agent, source_did.clone(), 100).await {
             Ok(posts) => {
                 let cleaned_posts: Vec<String> = posts.iter().map(clean::get_post_text).map(|t| clean::clean_content(&t)).filter(|t| !t.is_empty()).collect();

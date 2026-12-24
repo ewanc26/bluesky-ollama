@@ -17,28 +17,21 @@ from bsky_api import login, DID_resolve
 from ollama_gen import generate_post, get_account_posts
 from time_utils import calculate_refresh_interval, calculate_next_refresh, sleep_until_next_refresh
 
-# ── Logging Setup ──────────────────────────────────────────────────────────────
-
-# Ensure the log directory exists
 log_directory = 'log'
 if not os.path.exists(log_directory):
     os.makedirs(log_directory)
 
-# Set up logging to a file in the log directory
 logging.basicConfig(
     filename=os.path.join(log_directory, 'general.log'), 
     level=logging.DEBUG,
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 
-# Set up console logging
 console_handler = logging.StreamHandler()
 console_handler.setLevel(logging.INFO)
 formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
 console_handler.setFormatter(formatter)
 logging.getLogger().addHandler(console_handler)
-
-# ── Inline Rate Limiter ─────────────────────────────────────────────────────────
 
 # Duplicates the module-level RateLimiter in rate_limiter.py with tighter limits.
 # Kept here for historical reasons; the module-level version is the canonical one.
@@ -58,14 +51,12 @@ class RateLimiter:
         """Check if we can post without exceeding rate limits."""
         now = datetime.now()
         
-        # Clean up old timestamps
         one_hour_ago = now - timedelta(hours=1)
         one_day_ago = now - timedelta(days=1)
         
         self.hourly_posts = [ts for ts in self.hourly_posts if ts > one_hour_ago]
         self.daily_posts = [ts for ts in self.daily_posts if ts > one_day_ago]
         
-        # Check limits
         if len(self.hourly_posts) >= self.max_hourly_posts:
             logging.warning(f"Hourly rate limit reached: {len(self.hourly_posts)}/{self.max_hourly_posts}")
             return False, "hourly"
@@ -94,8 +85,6 @@ class RateLimiter:
             wait_until = oldest_post + timedelta(days=1)
             return wait_until
         return None
-
-# ── Content Validation ─────────────────────────────────────────────────────────
 
 # Standalone validation function used by main.py's pipeline.
 # The ContentValidator class in content_validator.py is the canonical version.
@@ -160,8 +149,6 @@ def validate_content(text, char_limit=300):
     
     return True, None
 
-# ── Main Entrypoint ────────────────────────────────────────────────────────────
-
 def main():
     """Run the bot pipeline: fetch, generate, validate, post, loop."""
     parser = argparse.ArgumentParser(description="Generate and post Bluesky content using Ollama")
@@ -180,7 +167,6 @@ def main():
     if args.dry_run:
         print("⚠️  DRY-RUN MODE: Posts will be generated but NOT published\n")
 
-    # Load environment variables
     load_dotenv()
 
     source_handle = os.getenv("SOURCE_HANDLE")
@@ -188,22 +174,18 @@ def main():
     char_limit = int(os.getenv("CHAR_LIMIT", 280))
     model_name = args.model or os.getenv("OLLAMA_MODEL", "llama3.2")
 
-    # Log environment variable loading
     logging.debug(
         "Loaded environment variables: SOURCE_HANDLE=%s, DESTINATION_HANDLE=%s, CHAR_LIMIT=%d, MODEL=%s",
         source_handle, destination_handle, char_limit, model_name
     )
 
-    # Validate required environment variables
     if not source_handle or not destination_handle:
         logging.error("SOURCE_HANDLE and DESTINATION_HANDLE must be set in .env file")
         print("❌ Error: SOURCE_HANDLE and DESTINATION_HANDLE must be set in .env file")
         return 1
 
-    # Initialize rate limiter
     rate_limiter = RateLimiter()
 
-    # Login to source client and resolve DID
     try:
         print("🔐 Logging into source account...")
         source_client = login("SOURCE_HANDLE", "SRC_APP_PASS")
@@ -246,7 +228,6 @@ def main():
             logging.info(f"Generated text: {generated_text}")
             print(f"\n📝 Generated post:\n{'-' * 40}\n{generated_text}\n{'-' * 40}\n")
 
-            # Validate content
             print("🔍 Validating generated content...")
             is_valid, error_message = validate_content(generated_text, char_limit)
             
@@ -258,12 +239,10 @@ def main():
             
             print("✅ Content validation passed")
 
-            # Skip posting in dry-run mode
             if args.dry_run:
                 print("💭 DRY-RUN MODE: Post would be published here (but wasn't)\n")
                 return
 
-            # Check rate limits
             can_post, limit_type = rate_limiter.can_post()
             if not can_post:
                 wait_until = rate_limiter.get_wait_time(limit_type)
@@ -278,7 +257,6 @@ def main():
             )
             post_link = response['uri']
             
-            # Record the post for rate limiting
             rate_limiter.record_post()
             
             logging.info("Posted to destination Bluesky account successfully: %s", post_link)
@@ -288,7 +266,6 @@ def main():
             logging.error("Error in generate_and_post: %s", e)
             print(f"❌ Error: {e}")
 
-    # ── Main Loop ──────────────────────────────────────────────────────────────
     # Runs indefinitely with jittered intervals between 30 min and 3 hours.
     # Each iteration: fetch context posts, generate via Ollama, validate, post.
 
@@ -309,10 +286,8 @@ def main():
                 current_time, refresh_interval, next_refresh
             )
 
-            # Generate and post
             generate_and_post()
 
-            # Sleep until next iteration
             print(f"⏰ Next post scheduled for {next_refresh.strftime('%Y-%m-%d %H:%M:%S')}")
             sleep_until_next_refresh(next_refresh)
             print()

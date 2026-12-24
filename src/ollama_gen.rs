@@ -25,10 +25,8 @@ pub async fn generate_post(posts: Vec<String>, model_name: String, char_limit: u
     let res = ollama.generate(GenerationRequest::new(model_name, prompt)).await?;
     let mut generated_text = res.response.trim().to_string();
 
-    // Remove any quotation marks
     generated_text = generated_text.trim_matches(|c| c == '"' || c == '\'').to_string();
 
-    // Ensure we don't exceed character limit
     if generated_text.len() > char_limit {
         generated_text.truncate(char_limit);
         if let Some(last_period) = generated_text.rfind('.') {
