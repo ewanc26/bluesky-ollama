@@ -30,6 +30,7 @@ def clean_content(content):
     cleaned_content = unescape(cleaned_content)
     logging.debug("After decoding HTML entities: %s", cleaned_content)
 
+    # Remove usernames based on domain patterns
     domain_regex = r'@\w+\.([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?'
     cleaned_content = re.sub(domain_regex, '', cleaned_content)
     logging.debug("After removing usernames: %s", cleaned_content)

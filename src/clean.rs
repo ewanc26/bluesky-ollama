@@ -10,6 +10,7 @@ pub fn clean_content(content: &str) -> String {
 
     let cleaned = decode_html_entities(&cleaned);
 
+    // Remove usernames based on domain patterns
     let domain_regex = Regex::new(r"@\w+\.([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?").unwrap();
     let cleaned = domain_regex.replace_all(&cleaned, "");
 
