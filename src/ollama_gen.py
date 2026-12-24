@@ -11,31 +11,23 @@ import ollama
 from clean import clean_content, get_post_text
 from bsky_api import retrieve_posts
 
-# ── Logging Setup ──────────────────────────────────────────────────────────────
-
-# Ensure the log directory exists
 log_directory = 'log'
 if not os.path.exists(log_directory):
     os.makedirs(log_directory)
 
-# Set up logging to a file in the log directory
 logging.basicConfig(
     filename=os.path.join(log_directory, 'general.log'),
     level=logging.DEBUG,
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 
-# ── Post Fetcher ───────────────────────────────────────────────────────────────
-
 def get_account_posts(client, client_did, limit=100):
     """Fetch and clean posts from a Bluesky account."""
     posts = retrieve_posts(client, client_did, limit)
 
-    # Debugging: Print structure of the first post
     if posts:
         logging.debug("First post structure: %s", posts[0])
 
-    # Ensure we are accessing the text correctly
     cleaned_posts = []
     for post in posts:
         text = get_post_text(post)
@@ -46,8 +38,6 @@ def get_account_posts(client, client_did, limit=100):
 
     logging.info(f"Retrieved and cleaned {len(cleaned_posts)} posts from account.")
     return cleaned_posts
-
-# ── Content Generation ─────────────────────────────────────────────────────────
 
 def generate_post(posts, model_name, char_limit):
     """

@@ -23,8 +23,6 @@ from collections import deque
 class RateLimiter:
     """Rate limiter to respect Bluesky's API limits."""
 
-    # ── Setup ─────────────────────────────────────────────────────────────────
-
     def __init__(self, hourly_limit=100, daily_limit=500):
         """
         Initialize rate limiter.
@@ -36,7 +34,6 @@ class RateLimiter:
         self.hourly_limit = hourly_limit
         self.daily_limit = daily_limit
         
-        # Track timestamps of operations
         self.hourly_operations = deque()  # timestamps in last hour
         self.daily_operations = deque()   # timestamps in last day
         
@@ -48,14 +45,11 @@ class RateLimiter:
         hour_ago = now - timedelta(hours=1)
         day_ago = now - timedelta(days=1)
 
-        # Pop expired hourly and daily entries from the front of the deque
         while self.hourly_operations and self.hourly_operations[0] < hour_ago:
             self.hourly_operations.popleft()
 
         while self.daily_operations and self.daily_operations[0] < day_ago:
             self.daily_operations.popleft()
-
-    # ── Check & Record ─────────────────────────────────────────────────────────
 
     def can_proceed(self):
         """
@@ -90,8 +84,6 @@ class RateLimiter:
             f"{daily_count}/{self.daily_limit} (day)"
         )
     
-    # ── Monitoring ──────────────────────────────────────────────────────────────
-
     def get_stats(self):
         """Get current rate limit statistics."""
         self._clean_old_operations()
@@ -116,7 +108,6 @@ class RateLimiter:
         if not can_proceed:
             logging.warning(f"Rate limit reached: {reason}")
             
-            # Calculate wait time
             self._clean_old_operations()
             
             if len(self.hourly_operations) >= self.hourly_limit:
