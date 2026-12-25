@@ -40,7 +40,7 @@ pub fn validate_content(text: &str, char_limit: usize) -> (bool, Option<String>)
         return (false, Some("Content contains excessive punctuation".to_string()));
     }
 
-    if text.matches("...").count() > 3 {
+    if text.matches("...").count() > 2 {
         return (false, Some("Content contains excessive ellipses".to_string()));
     }
 
@@ -96,5 +96,11 @@ mod tests {
     #[test]
     fn the_minimum_length_counts_graphemes_not_bytes() {
         assert!(!validate_content("ééééé", 300).0);
+    }
+
+    #[test]
+    fn a_third_ellipsis_is_rejected_as_in_the_python_bot() {
+        assert!(validate_content("Well... maybe... we shall see", 300).0);
+        assert!(!validate_content("Well... maybe... we shall... see", 300).0);
     }
 }
