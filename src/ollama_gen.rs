@@ -1,14 +1,14 @@
 use ollama_rs::Ollama;
 use ollama_rs::generation::completion::request::GenerationRequest;
-use tracing::{info, debug, warn};
+use tracing::{info, debug};
 use anyhow::Result;
 
 pub async fn generate_post(posts: Vec<String>, model_name: String, char_limit: usize) -> Result<String> {
     let ollama = Ollama::default();
 
     if posts.is_empty() {
-        warn!("No posts provided for generation");
-        return Ok("No content available to generate from.".to_string());
+        // Returning a message as text would let it be validated and posted.
+        anyhow::bail!("No posts provided for generation");
     }
 
     let sample_size = std::cmp::min(20, posts.len());
@@ -42,4 +42,14 @@ pub async fn generate_post(posts: Vec<String>, model_name: String, char_limit: u
 
     info!("Generated post ({} chars): {}", generated_text.len(), generated_text);
     Ok(generated_text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::generate_post;
+
+    #[tokio::test]
+    async fn no_source_posts_is_an_error_not_post_text() {
+        assert!(generate_post(Vec::new(), "some-model".to_string(), 300).await.is_err());
+    }
 }
