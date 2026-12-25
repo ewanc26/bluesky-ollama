@@ -26,7 +26,9 @@ pub fn validate_content(text: &str, char_limit: usize) -> (bool, Option<String>)
     ];
     let text_lower = text.to_lowercase();
     for placeholder in placeholders {
-        if text_lower.contains(placeholder) {
+        // Whole words only: "todo" must not match "mastodon".
+        let whole = Regex::new(&format!(r"(?:^|\W){}(?:\W|$)", regex::escape(placeholder))).unwrap();
+        if whole.is_match(&text_lower) {
             return (false, Some(format!("Content contains placeholder text: {}", placeholder)));
         }
     }
@@ -53,4 +55,28 @@ pub fn validate_content(text: &str, char_limit: usize) -> (bool, Option<String>)
     }
 
     (true, None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_content;
+
+    #[test]
+    fn placeholder_words_inside_other_words_are_allowed() {
+        for text in ["I moved over to Mastodon today", "The latest testing went well"] {
+            assert_eq!(validate_content(text, 300), (true, None), "{text}");
+        }
+    }
+
+    #[test]
+    fn whole_placeholders_are_still_rejected() {
+        for text in [
+            "TODO: write this properly",
+            "Some [placeholder] text here",
+            "Call me on xxx today",
+            "Lorem ipsum dolor sit amet",
+        ] {
+            assert!(!validate_content(text, 300).0, "{text}");
+        }
+    }
 }
