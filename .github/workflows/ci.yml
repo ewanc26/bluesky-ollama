@@ -31,3 +31,4 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m compileall -q src
       - run: python test_validation.py
+      - run: python test_generation.py

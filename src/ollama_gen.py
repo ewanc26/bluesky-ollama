@@ -50,6 +50,9 @@ def generate_post(posts, model_name, char_limit):
     
     Returns:
         Generated post text
+
+    Raises:
+        Exception: whatever the Ollama client raised, if generation fails
     """
     try:
         client = ollama.Client()
@@ -108,4 +111,5 @@ Generate only the post text, nothing else:"""
 
     except Exception as e:
         logging.error(f"Error generating post with Ollama: {e}")
-        return f"Error generating post: {str(e)}"
+        # Returning the error as text would let it be validated and posted.
+        raise
