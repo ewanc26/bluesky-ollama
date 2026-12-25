@@ -122,7 +122,7 @@ def validate_content(text, char_limit=300):
     ]
     text_lower = text.lower()
     for placeholder in placeholders:
-        if placeholder in text_lower:
+        if re.search(rf'(?<!\w){re.escape(placeholder)}(?!\w)', text_lower):
             return False, f"Content contains placeholder text: {placeholder}"
     
     # Check for excessive punctuation
