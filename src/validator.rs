@@ -1,12 +1,15 @@
 use regex::Regex;
+use unicode_segmentation::UnicodeSegmentation;
 
 pub fn validate_content(text: &str, char_limit: usize) -> (bool, Option<String>) {
     if text.trim().is_empty() {
         return (false, Some("Generated content is empty".to_string()));
     }
 
-    if text.len() > char_limit {
-        return (false, Some(format!("Content exceeds character limit ({}/{})", text.len(), char_limit)));
+    // Bluesky limits posts by graphemes, not bytes.
+    let length = text.graphemes(true).count();
+    if length > char_limit {
+        return (false, Some(format!("Content exceeds character limit ({}/{})", length, char_limit)));
     }
 
     let words: Vec<&str> = text.split_whitespace().collect();
@@ -41,7 +44,7 @@ pub fn validate_content(text: &str, char_limit: usize) -> (bool, Option<String>)
         return (false, Some("Content contains excessive ellipses".to_string()));
     }
 
-    if text.len() > 20 && text.chars().all(|c| !c.is_alphabetic() || c.is_uppercase()) {
+    if length > 20 && text.chars().all(|c| !c.is_alphabetic() || c.is_uppercase()) {
         return (false, Some("Content is all caps".to_string()));
     }
 
@@ -50,7 +53,7 @@ pub fn validate_content(text: &str, char_limit: usize) -> (bool, Option<String>)
         return (false, Some("Content contains too many URLs".to_string()));
     }
 
-    if text.trim().len() < 10 {
+    if text.trim().graphemes(true).count() < 10 {
         return (false, Some("Content is too short (minimum 10 characters)".to_string()));
     }
 
@@ -78,5 +81,20 @@ mod tests {
         ] {
             assert!(!validate_content(text, 300).0, "{text}");
         }
+    }
+
+    #[test]
+    fn the_limit_counts_graphemes_not_bytes() {
+        for unit in ["é", "e\u{301}", "🎉", "👨‍👩‍👧"] {
+            let at_limit = format!("Hello there {}", unit.repeat(8));
+            assert_eq!(validate_content(&at_limit, 20), (true, None), "{unit}");
+            let over = format!("Hello there {}", unit.repeat(9));
+            assert!(!validate_content(&over, 20).0, "{unit}");
+        }
+    }
+
+    #[test]
+    fn the_minimum_length_counts_graphemes_not_bytes() {
+        assert!(!validate_content("ééééé", 300).0);
     }
 }

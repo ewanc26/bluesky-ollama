@@ -2,6 +2,7 @@ use ollama_rs::Ollama;
 use ollama_rs::generation::completion::request::GenerationRequest;
 use tracing::{info, debug};
 use anyhow::Result;
+use unicode_segmentation::UnicodeSegmentation;
 
 pub async fn generate_post(posts: Vec<String>, model_name: String, char_limit: usize) -> Result<String> {
     let ollama = Ollama::default();
@@ -27,29 +28,54 @@ pub async fn generate_post(posts: Vec<String>, model_name: String, char_limit: u
 
     generated_text = generated_text.trim_matches(|c| c == '"' || c == '\'').to_string();
 
-    if generated_text.len() > char_limit {
-        generated_text.truncate(char_limit);
-        if let Some(last_period) = generated_text.rfind('.') {
-            if last_period > (char_limit as f32 * 0.7) as usize {
-                generated_text.truncate(last_period + 1);
-            }
-        } else if let Some(last_space) = generated_text.rfind(' ') {
-            if last_space > (char_limit as f32 * 0.8) as usize {
-                generated_text.truncate(last_space);
-            }
-        }
-    }
+    truncate_to_limit(&mut generated_text, char_limit);
 
     info!("Generated post ({} chars): {}", generated_text.len(), generated_text);
     Ok(generated_text)
 }
 
+/// Shortens an over-long post, preferring a sentence or word boundary.
+fn truncate_to_limit(text: &mut String, char_limit: usize) {
+    // Graphemes are what Bluesky counts, and cutting at one cannot split a character.
+    let Some((cut, _)) = text.grapheme_indices(true).nth(char_limit) else {
+        return;
+    };
+    text.truncate(cut);
+
+    let far_enough = |end: &usize, share: f32| {
+        text[..*end].graphemes(true).count() as f32 > char_limit as f32 * share
+    };
+    if let Some(period) = text.rfind('.').filter(|i| far_enough(i, 0.7)) {
+        text.truncate(period + 1);
+    } else if let Some(space) = text.rfind(' ').filter(|i| far_enough(i, 0.8)) {
+        text.truncate(space);
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::generate_post;
+    use super::{generate_post, truncate_to_limit};
 
     #[tokio::test]
     async fn no_source_posts_is_an_error_not_post_text() {
         assert!(generate_post(Vec::new(), "some-model".to_string(), 300).await.is_err());
+    }
+
+    #[test]
+    fn truncation_counts_graphemes_and_never_splits_one() {
+        let mut early_period = "ab. cdefg hij".to_string();
+        truncate_to_limit(&mut early_period, 10);
+        assert_eq!(early_period, "ab. cdefg");
+
+        let family = "👨‍👩‍👧";
+        let mut fits = family.repeat(10);
+        truncate_to_limit(&mut fits, 10);
+        assert_eq!(fits, family.repeat(10));
+
+        for unit in ["é", "e\u{301}", "🎉", family] {
+            let mut long = format!("a{}", unit.repeat(20));
+            truncate_to_limit(&mut long, 10);
+            assert_eq!(long, format!("a{}", unit.repeat(9)), "{unit}");
+        }
     }
 }
