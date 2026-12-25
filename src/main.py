@@ -33,9 +33,6 @@ formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
 console_handler.setFormatter(formatter)
 logging.getLogger().addHandler(console_handler)
 
-# Duplicates the module-level RateLimiter in rate_limiter.py with tighter limits.
-# Kept here for historical reasons; the module-level version is the canonical one.
-
 class RateLimiter:
     """Track posting rate to comply with Bluesky API limits."""
     def __init__(self):
@@ -86,8 +83,8 @@ class RateLimiter:
             return wait_until
         return None
 
-# Standalone validation function used by main.py's pipeline.
-# The ContentValidator class in content_validator.py is the canonical version.
+# Validation used by the posting pipeline. content_validator.py is not imported
+# (see issue #39).
 
 def validate_content(text, char_limit=300):
     """
