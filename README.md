@@ -12,7 +12,7 @@ Posts AI-generated content to Bluesky using Ollama. Combines the Bluesky API fro
 
 - Python 3.x
 - [Ollama](https://ollama.com/)
-- `atproto`, `python-dotenv`, `ollama` (in `requirements.txt`)
+- `atproto`, `python-dotenv`, `ollama`, `regex` (in `requirements.txt`)
 
 ## Install
 
