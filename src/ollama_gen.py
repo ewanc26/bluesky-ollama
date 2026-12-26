@@ -8,6 +8,7 @@ to generate new content in a matching style and tone.
 import logging
 import os
 import ollama
+import regex
 from clean import clean_content, get_post_text
 from bsky_api import retrieve_posts
 
@@ -93,16 +94,20 @@ Generate only the post text, nothing else:"""
         # Remove any quotation marks that might have been added
         generated_text = generated_text.strip('"').strip("'")
 
-        # Ensure we don't exceed character limit
-        if len(generated_text) > char_limit:
+        # Bluesky counts graphemes; cutting between them never splits a character.
+        graphemes = regex.findall(r'\X', generated_text)
+        if len(graphemes) > char_limit:
             # Try to cut at a sentence or word boundary
-            generated_text = generated_text[:char_limit]
+            generated_text = ''.join(graphemes[:char_limit])
             last_period = generated_text.rfind('.')
             last_space = generated_text.rfind(' ')
-            
-            if last_period > char_limit * 0.7:  # If we can cut at a sentence
+
+            def position(index):
+                return len(regex.findall(r'\X', generated_text[:index]))
+
+            if last_period >= 0 and position(last_period) > char_limit * 0.7:
                 generated_text = generated_text[:last_period + 1]
-            elif last_space > char_limit * 0.8:  # If we can cut at a word
+            elif last_space >= 0 and position(last_space) > char_limit * 0.8:
                 generated_text = generated_text[:last_space]
             # Otherwise just hard cut
 

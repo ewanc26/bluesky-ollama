@@ -12,6 +12,7 @@ import argparse
 from datetime import datetime, timedelta
 import logging
 import re
+import regex
 from dotenv import load_dotenv
 from bsky_api import login, DID_resolve
 from ollama_gen import generate_post, get_account_posts
@@ -100,8 +101,10 @@ def validate_content(text, char_limit=300):
     if not text or not text.strip():
         return False, "Generated content is empty"
     
-    if len(text) > char_limit:
-        return False, f"Content exceeds character limit ({len(text)}/{char_limit})"
+    # Bluesky limits posts by graphemes, not code points.
+    length = len(regex.findall(r'\X', text))
+    if length > char_limit:
+        return False, f"Content exceeds character limit ({length}/{char_limit})"
     
     # Check for repetitive content (same phrase repeated multiple times)
     words = text.lower().split()
@@ -131,7 +134,7 @@ def validate_content(text, char_limit=300):
         return False, "Content contains excessive ellipsis"
 
     # Check for all caps (excluding short posts)
-    if len(text) > 20 and text.isupper():
+    if length > 20 and text.isupper():
         return False, "Content is all caps"
     
     # Check for URLs that might be spam
@@ -141,7 +144,7 @@ def validate_content(text, char_limit=300):
         return False, "Content contains too many URLs"
     
     # Check minimum length (avoid too short posts)
-    if len(text.strip()) < 10:
+    if len(regex.findall(r'\X', text.strip())) < 10:
         return False, "Content is too short (minimum 10 characters)"
     
     return True, None
